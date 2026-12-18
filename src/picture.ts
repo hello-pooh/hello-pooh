@@ -87,11 +87,15 @@ const legendOf = (width: number, palette: Palette) => {
   ];
 };
 
+export const captionOf = (days: LeveledDay[]) => {
+  const total = days.reduce((sum, day) => sum + day.contributionCount, 0);
+  return `${total.toLocaleString("en")} contributions in the last year across my accounts`;
+};
+
 export const pictureOf = (days: LeveledDay[], palette: Palette) => {
   const cells = placedInWeeks(days);
   const colorsByLevel = colorsByLevelOf(palette);
-  const total = days.reduce((sum, day) => sum + day.contributionCount, 0);
-  const caption = `${total.toLocaleString("en")} contributions in the last year`;
+  const caption = captionOf(days);
   const width = widthOf(days);
   const height = legendTop + cellSize + cellGap;
   return [

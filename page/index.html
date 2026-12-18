@@ -148,7 +148,7 @@
     </main>
     <div class="tip" id="tip" role="tooltip" hidden></div>
     <script type="module">
-      const { palettes, days } = await (
+      const { caption, palettes, days } = await (
         await fetch("contributions.json")
       ).json();
 
@@ -176,9 +176,7 @@
         return `${count} ${noun} on ${longDate.format(new Date(date))}`;
       };
 
-      const total = days.reduce((sum, day) => sum + day.contributionCount, 0);
-      document.querySelector("#caption").textContent =
-        `${total.toLocaleString("en")} contributions in the last year`;
+      document.querySelector("#caption").textContent = caption;
 
       const grid = document.querySelector("#days");
       const months = document.querySelector("#months");

@@ -8,7 +8,7 @@ import {
   sumByDate,
 } from "hello-pooh/contribution-days";
 import { withLevels } from "hello-pooh/levels";
-import { palettes, pictureOf } from "hello-pooh/picture";
+import { captionOf, palettes, pictureOf } from "hello-pooh/picture";
 import { z } from "zod";
 
 const environment = z
@@ -44,5 +44,5 @@ for (const [name, palette] of Object.entries(palettes)) {
 }
 await writeFile(
   join(folder, "contributions.json"),
-  JSON.stringify({ palettes, days }),
+  JSON.stringify({ caption: captionOf(days), palettes, days }),
 );

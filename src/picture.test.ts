@@ -103,7 +103,7 @@ test("the caption gives the total with its thousands apart", () => {
 
   assert.match(
     pictureOf(days, palettes.light),
-    /<text class="caption" x="0" y="16">1,234 contributions in the last year<\/text>/,
+    /<text class="caption" x="0" y="16">1,234 contributions in the last year across my accounts<\/text>/,
   );
 });
 
