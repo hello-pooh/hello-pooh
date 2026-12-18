@@ -1,4 +1,4 @@
-import type { ContributionDay } from "hello-pooh/contribution-days";
+import type { LeveledDay } from "hello-pooh/levels";
 
 export const palettes = {
   light: {
@@ -39,7 +39,7 @@ const monthOf = (date: string) =>
     new Date(date),
   );
 
-const weekdayOfTheFirstOf = (days: ContributionDay[]) => {
+const weekdayOfTheFirstOf = (days: LeveledDay[]) => {
   const first = days.at(0);
   if (first === undefined) {
     return 0;
@@ -47,7 +47,7 @@ const weekdayOfTheFirstOf = (days: ContributionDay[]) => {
   return weekdayOf(first.date);
 };
 
-const placedInWeeks = (days: ContributionDay[]) => {
+const placedInWeeks = (days: LeveledDay[]) => {
   const slotsBeforeTheFirstDay = weekdayOfTheFirstOf(days);
   return days.map((day, index) => {
     const slot = slotsBeforeTheFirstDay + index;
@@ -59,42 +59,23 @@ const placedInWeeks = (days: ContributionDay[]) => {
   });
 };
 
-const widthOf = (days: ContributionDay[]) => {
+const widthOf = (days: LeveledDay[]) => {
   const weeks = Math.ceil(
     (weekdayOfTheFirstOf(days) + days.length) / daysInAWeek,
   );
   return gridLeft + weeks * cellStep - cellGap;
 };
 
-const quartileBoundsOf = (days: ContributionDay[]) => {
-  const counts = days
-    .map((day) => day.contributionCount)
-    .filter((count) => count > 0)
-    .toSorted((smaller, larger) => smaller - larger);
-  return [0.25, 0.5, 0.75].map(
-    (share) => counts[Math.floor(counts.length * share)] ?? 0,
-  );
-};
-
-const colorOf = (
-  contributionCount: number,
-  quartileBounds: number[],
-  palette: Palette,
-) => {
-  if (contributionCount === 0) {
-    return palette.empty;
-  }
-  const boundsReached = quartileBounds.filter(
-    (bound) => contributionCount >= bound,
-  );
-  return palette.filled[boundsReached.length];
-};
+const colorsByLevelOf = (palette: Palette) => [
+  palette.empty,
+  ...palette.filled,
+];
 
 const cellAt = (x: number, y: number, color: string) =>
   `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2" fill="${color}"/>`;
 
 const legendOf = (width: number, palette: Palette) => {
-  const colors = [palette.empty, ...palette.filled];
+  const colors = colorsByLevelOf(palette);
   const cellsLeft = width - legendWordWidth - colors.length * cellStep;
   const baseline = legendTop + textBaselineInACell;
   return [
@@ -106,9 +87,9 @@ const legendOf = (width: number, palette: Palette) => {
   ];
 };
 
-export const pictureOf = (days: ContributionDay[], palette: Palette) => {
+export const pictureOf = (days: LeveledDay[], palette: Palette) => {
   const cells = placedInWeeks(days);
-  const quartileBounds = quartileBoundsOf(days);
+  const colorsByLevel = colorsByLevelOf(palette);
   const total = days.reduce((sum, day) => sum + day.contributionCount, 0);
   const caption = `${total.toLocaleString("en")} contributions in the last year`;
   const width = widthOf(days);
@@ -127,9 +108,7 @@ export const pictureOf = (days: ContributionDay[], palette: Palette) => {
       ({ name, row }) =>
         `<text x="0" y="${gridTop + row * cellStep + textBaselineInACell}">${name}</text>`,
     ),
-    ...cells.map(({ day, x, y }) =>
-      cellAt(x, y, colorOf(day.contributionCount, quartileBounds, palette)),
-    ),
+    ...cells.map(({ day, x, y }) => cellAt(x, y, colorsByLevel[day.level])),
     ...legendOf(width, palette),
     "</svg>",
   ].join("\n");

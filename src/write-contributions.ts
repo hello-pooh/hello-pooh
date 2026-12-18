@@ -7,6 +7,7 @@ import {
   fetchDays,
   sumByDate,
 } from "hello-pooh/contribution-days";
+import { withLevels } from "hello-pooh/levels";
 import { palettes, pictureOf } from "hello-pooh/picture";
 import { z } from "zod";
 
@@ -32,7 +33,7 @@ const calendars = await Promise.all([
     fetchDays(token, calendarOfTheTokenOwner),
   ),
 ]);
-const days = sumByDate(calendars);
+const days = withLevels(sumByDate(calendars));
 
 await mkdir(folder, { recursive: true });
 for (const [name, palette] of Object.entries(palettes)) {
@@ -41,3 +42,7 @@ for (const [name, palette] of Object.entries(palettes)) {
     pictureOf(days, palette),
   );
 }
+await writeFile(
+  join(folder, "contributions.json"),
+  JSON.stringify({ palettes, days }),
+);

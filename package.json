@@ -7,7 +7,7 @@
   },
   "scripts": {
     "prepare": "husky",
-    "draw": "node src/write-pictures.ts",
+    "draw": "node src/write-contributions.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint --deny-warnings",

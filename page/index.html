@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contributions in the last year</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #ffffff;
+        --text: #1f2328;
+        --muted: #59636e;
+        --tip: #1f2328;
+        --tip-text: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0d1117;
+          --text: #e6edf3;
+          --muted: #9198a1;
+          --tip: #3d444d;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 32px;
+        background: var(--page);
+        color: var(--text);
+        font:
+          12px -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        width: max-content;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 16px;
+        font-weight: 400;
+      }
+      .calendar {
+        display: grid;
+        grid-template-columns: 32px auto;
+        grid-template-rows: 16px auto;
+        row-gap: 4px;
+      }
+      .months {
+        grid-column: 2;
+        position: relative;
+        height: 16px;
+      }
+      .months span {
+        position: absolute;
+      }
+      .weekdays {
+        display: grid;
+        grid-template-rows: repeat(7, 10px);
+        row-gap: 3px;
+        line-height: 10px;
+      }
+      .days {
+        display: grid;
+        grid-template-rows: repeat(7, 10px);
+        grid-auto-flow: column;
+        grid-auto-columns: 10px;
+        gap: 3px;
+      }
+      .day {
+        width: 10px;
+        height: 10px;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+        cursor: pointer;
+      }
+      .day:hover,
+      .day:focus-visible,
+      .day[aria-pressed="true"] {
+        outline: 2px solid var(--text);
+        outline-offset: 1px;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        min-height: 16px;
+      }
+      .chosen {
+        margin: 0;
+        color: var(--muted);
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .tip {
+        position: fixed;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: var(--tip);
+        color: var(--tip-text);
+        white-space: nowrap;
+        pointer-events: none;
+        transform: translate(-50%, calc(-100% - 8px));
+      }
+      .tip[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="caption"></h1>
+      <div class="calendar">
+        <div class="months" id="months"></div>
+        <div class="weekdays">
+          <span></span><span>Mon</span><span></span><span>Wed</span><span></span
+          ><span>Fri</span><span></span>
+        </div>
+        <div class="days" id="days"></div>
+      </div>
+      <div class="footer">
+        <p class="chosen" id="chosen" aria-live="polite">
+          Point at a day, or press one to keep it.
+        </p>
+        <div class="legend">
+          <span>Less</span>
+          <i style="background: var(--level-0)"></i>
+          <i style="background: var(--level-1)"></i>
+          <i style="background: var(--level-2)"></i>
+          <i style="background: var(--level-3)"></i>
+          <i style="background: var(--level-4)"></i>
+          <span>More</span>
+        </div>
+      </div>
+    </main>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+    <script type="module">
+      const { palettes, days } = await (
+        await fetch("contributions.json")
+      ).json();
+
+      const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+      const paintLevels = () => {
+        const palette = darkScheme.matches ? palettes.dark : palettes.light;
+        [palette.empty, ...palette.filled].forEach((color, level) => {
+          document.documentElement.style.setProperty(`--level-${level}`, color);
+        });
+      };
+      paintLevels();
+      darkScheme.addEventListener("change", paintLevels);
+
+      const longDate = new Intl.DateTimeFormat("en", {
+        dateStyle: "long",
+        timeZone: "UTC",
+      });
+      const shortMonth = new Intl.DateTimeFormat("en", {
+        month: "short",
+        timeZone: "UTC",
+      });
+      const sentenceOf = ({ date, contributionCount }) => {
+        const noun = contributionCount === 1 ? "contribution" : "contributions";
+        const count = contributionCount === 0 ? "No" : contributionCount;
+        return `${count} ${noun} on ${longDate.format(new Date(date))}`;
+      };
+
+      const total = days.reduce((sum, day) => sum + day.contributionCount, 0);
+      document.querySelector("#caption").textContent =
+        `${total.toLocaleString("en")} contributions in the last year`;
+
+      const grid = document.querySelector("#days");
+      const months = document.querySelector("#months");
+      const tip = document.querySelector("#tip");
+      const chosen = document.querySelector("#chosen");
+      const slotsBeforeTheFirstDay = new Date(days[0].date).getUTCDay();
+
+      const showTipOver = (cell, day) => {
+        const box = cell.getBoundingClientRect();
+        tip.textContent = sentenceOf(day);
+        tip.style.left = `${box.left + box.width / 2}px`;
+        tip.style.top = `${box.top}px`;
+        tip.hidden = false;
+      };
+      const hideTip = () => {
+        tip.hidden = true;
+      };
+      const keep = (cell, day) => {
+        for (const pressed of grid.querySelectorAll('[aria-pressed="true"]')) {
+          pressed.setAttribute("aria-pressed", "false");
+        }
+        cell.setAttribute("aria-pressed", "true");
+        chosen.textContent = sentenceOf(day);
+      };
+
+      days.forEach((day, index) => {
+        const slot = slotsBeforeTheFirstDay + index;
+        const cell = document.createElement("button");
+        cell.className = "day";
+        cell.type = "button";
+        cell.style.background = `var(--level-${day.level})`;
+        cell.style.gridRow = String((slot % 7) + 1);
+        cell.style.gridColumn = String(Math.floor(slot / 7) + 1);
+        cell.setAttribute("aria-label", sentenceOf(day));
+        cell.setAttribute("aria-pressed", "false");
+        cell.addEventListener("pointerenter", () => showTipOver(cell, day));
+        cell.addEventListener("pointerleave", hideTip);
+        cell.addEventListener("focus", () => showTipOver(cell, day));
+        cell.addEventListener("blur", hideTip);
+        cell.addEventListener("click", () => keep(cell, day));
+        grid.append(cell);
+
+        if (day.date.endsWith("-01")) {
+          const month = document.createElement("span");
+          month.textContent = shortMonth.format(new Date(day.date));
+          month.style.left = `${Math.floor(slot / 7) * 13}px`;
+          months.append(month);
+        }
+      });
+    </script>
+  </body>
+</html>

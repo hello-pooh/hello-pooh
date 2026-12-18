@@ -34,14 +34,16 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           OTHER_ACCOUNT_TOKENS: ${{ secrets.CONTRIBUTIONS_TOKEN_1 }} ${{ secrets.CONTRIBUTIONS_TOKEN_2 }}
         run: pnpm run draw "$RUNNER_TEMP/pictures"
-      - name: Put the pictures on the branch pictures
+      - name: Put the pictures and the page on the branch pictures
         env:
           GITHUB_TOKEN: ${{ github.token }}
         working-directory: ${{ runner.temp }}/pictures
         run: |
+          cp "$GITHUB_WORKSPACE/page/index.html" index.html
+          touch .nojekyll
           git init --initial-branch=pictures
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add contributions-light.svg contributions-dark.svg
+          git add --all
           git commit --message "chore: draw the contributions of the last year"
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pictures

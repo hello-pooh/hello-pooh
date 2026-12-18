@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { LeveledDay } from "hello-pooh/levels";
 import { palettes, pictureOf } from "hello-pooh/picture";
 
-const daysFrom = (firstDate: string, contributionCounts: number[]) =>
-  contributionCounts.map((contributionCount, index) => {
+const daysFrom = (firstDate: string, levels: LeveledDay["level"][]) =>
+  levels.map((level, index) => {
     const date = new Date(firstDate);
     date.setUTCDate(date.getUTCDate() + index);
-    return { date: date.toISOString().slice(0, 10), contributionCount };
+    return {
+      date: date.toISOString().slice(0, 10),
+      contributionCount: level,
+      level,
+    };
   });
 
 const attributesOfCells = (picture: string, attribute: string) =>
@@ -19,41 +24,32 @@ const attributesOfCells = (picture: string, attribute: string) =>
 const cellsOfTheLegend = 5;
 const aWednesday = "2026-12-16";
 
-test("a day without contributions has the empty color", () => {
-  const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.light);
+test("a day has the color of its level", () => {
+  const picture = pictureOf(
+    daysFrom(aWednesday, [0, 1, 2, 3, 4]),
+    palettes.dark,
+  );
 
-  assert.equal(attributesOfCells(picture, "fill").at(0), palettes.light.empty);
-});
-
-test("the days with contributions are colored by the quarter of their count", () => {
-  const counts = [1, 2, 3, 4, 5, 6, 7, 8];
-  const picture = pictureOf(daysFrom(aWednesday, counts), palettes.dark);
-
-  const [first, second, third, fourth] = palettes.dark.filled;
-  assert.deepEqual(attributesOfCells(picture, "fill").slice(0, counts.length), [
-    first,
-    first,
-    second,
-    second,
-    third,
-    third,
-    fourth,
-    fourth,
+  assert.deepEqual(attributesOfCells(picture, "fill").slice(0, 5), [
+    palettes.dark.empty,
+    ...palettes.dark.filled,
   ]);
 });
 
 test("a day stands in the row of its weekday and a Sunday starts a column", () => {
-  const counts = [0, 0, 0, 0, 0];
-  const picture = pictureOf(daysFrom(aWednesday, counts), palettes.light);
+  const picture = pictureOf(
+    daysFrom(aWednesday, [0, 0, 0, 0, 0]),
+    palettes.light,
+  );
 
-  assert.deepEqual(attributesOfCells(picture, "x").slice(0, counts.length), [
+  assert.deepEqual(attributesOfCells(picture, "x").slice(0, 5), [
     "32",
     "32",
     "32",
     "32",
     "45",
   ]);
-  assert.deepEqual(attributesOfCells(picture, "y").slice(0, counts.length), [
+  assert.deepEqual(attributesOfCells(picture, "y").slice(0, 5), [
     "87",
     "100",
     "113",
@@ -89,21 +85,24 @@ test("Monday, Wednesday and Friday are named beside their rows", () => {
 });
 
 test("the legend shows the colors from the empty one to the fullest", () => {
-  const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.dark);
+  const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.light);
 
   assert.deepEqual(
     attributesOfCells(picture, "fill").slice(-cellsOfTheLegend),
-    [palettes.dark.empty, ...palettes.dark.filled],
+    [palettes.light.empty, ...palettes.light.filled],
   );
   assert.match(picture, />Less<\/text>/);
   assert.match(picture, />More<\/text>/);
 });
 
 test("the caption gives the total with its thousands apart", () => {
-  const picture = pictureOf(daysFrom(aWednesday, [1000, 234]), palettes.light);
+  const days = [
+    { date: "2026-12-16", contributionCount: 1000, level: 4 },
+    { date: "2026-12-17", contributionCount: 234, level: 1 },
+  ] satisfies LeveledDay[];
 
   assert.match(
-    picture,
+    pictureOf(days, palettes.light),
     /<text class="caption" x="0" y="16">1,234 contributions in the last year<\/text>/,
   );
 });
