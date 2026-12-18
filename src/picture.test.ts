@@ -16,22 +16,21 @@ const attributesOfCells = (picture: string, attribute: string) =>
     (match) => match[1],
   );
 
+const cellsOfTheLegend = 5;
 const aWednesday = "2026-12-16";
 
 test("a day without contributions has the empty color", () => {
   const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.light);
 
-  assert.deepEqual(attributesOfCells(picture, "fill"), [palettes.light.empty]);
+  assert.equal(attributesOfCells(picture, "fill").at(0), palettes.light.empty);
 });
 
 test("the days with contributions are colored by the quarter of their count", () => {
-  const picture = pictureOf(
-    daysFrom(aWednesday, [1, 2, 3, 4, 5, 6, 7, 8]),
-    palettes.dark,
-  );
+  const counts = [1, 2, 3, 4, 5, 6, 7, 8];
+  const picture = pictureOf(daysFrom(aWednesday, counts), palettes.dark);
 
   const [first, second, third, fourth] = palettes.dark.filled;
-  assert.deepEqual(attributesOfCells(picture, "fill"), [
+  assert.deepEqual(attributesOfCells(picture, "fill").slice(0, counts.length), [
     first,
     first,
     second,
@@ -44,28 +43,32 @@ test("the days with contributions are colored by the quarter of their count", ()
 });
 
 test("a day stands in the row of its weekday and a Sunday starts a column", () => {
-  const picture = pictureOf(
-    daysFrom(aWednesday, [0, 0, 0, 0, 0]),
-    palettes.light,
-  );
+  const counts = [0, 0, 0, 0, 0];
+  const picture = pictureOf(daysFrom(aWednesday, counts), palettes.light);
 
-  assert.deepEqual(attributesOfCells(picture, "x"), ["0", "0", "0", "0", "13"]);
-  assert.deepEqual(attributesOfCells(picture, "y"), [
-    "79",
-    "92",
-    "105",
-    "118",
-    "40",
+  assert.deepEqual(attributesOfCells(picture, "x").slice(0, counts.length), [
+    "32",
+    "32",
+    "32",
+    "32",
+    "45",
+  ]);
+  assert.deepEqual(attributesOfCells(picture, "y").slice(0, counts.length), [
+    "87",
+    "100",
+    "113",
+    "126",
+    "48",
   ]);
 });
 
-test("the picture is as wide as its columns", () => {
+test("the picture is as wide as its columns and as high as its legend", () => {
   const picture = pictureOf(
     daysFrom(aWednesday, [0, 0, 0, 0, 0]),
     palettes.light,
   );
 
-  assert.match(picture, /<svg[^>]* width="26" height="131"/);
+  assert.match(picture, /<svg[^>]* width="55" height="158"/);
 });
 
 test("the first day of a month has the name of the month above its column", () => {
@@ -74,7 +77,26 @@ test("the first day of a month has the name of the month above its column", () =
     palettes.light,
   );
 
-  assert.match(picture, /<text x="13" y="32">Dec<\/text>/);
+  assert.match(picture, /<text x="45" y="40">Dec<\/text>/);
+});
+
+test("Monday, Wednesday and Friday are named beside their rows", () => {
+  const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.light);
+
+  assert.match(picture, /<text x="0" y="70">Mon<\/text>/);
+  assert.match(picture, /<text x="0" y="96">Wed<\/text>/);
+  assert.match(picture, /<text x="0" y="122">Fri<\/text>/);
+});
+
+test("the legend shows the colors from the empty one to the fullest", () => {
+  const picture = pictureOf(daysFrom(aWednesday, [0]), palettes.dark);
+
+  assert.deepEqual(
+    attributesOfCells(picture, "fill").slice(-cellsOfTheLegend),
+    [palettes.dark.empty, ...palettes.dark.filled],
+  );
+  assert.match(picture, />Less<\/text>/);
+  assert.match(picture, />More<\/text>/);
 });
 
 test("the caption gives the total with its thousands apart", () => {
@@ -82,7 +104,7 @@ test("the caption gives the total with its thousands apart", () => {
 
   assert.match(
     picture,
-    /<text x="0" y="12">1,234 contributions in the last year<\/text>/,
+    /<text class="caption" x="0" y="16">1,234 contributions in the last year<\/text>/,
   );
 });
 
